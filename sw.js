@@ -1,5 +1,5 @@
 // Keeps Byte on the phone, so it opens without internet. build.py fills in the version.
-const NAME = 'byte-2efd831173', FILES = ['./', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png']
+const NAME = 'byte-7a969b0ae8', FILES = ['./', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png']
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME)
   .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())))
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
