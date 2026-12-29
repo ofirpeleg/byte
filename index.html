@@ -18,8 +18,9 @@ button,input,summary{font:inherit;letter-spacing:inherit;color:inherit;-webkit-t
 .big{position:relative;display:grid;place-items:center;margin:10px 0 12px}.big p{position:absolute;text-align:center}.big strong{display:block;font-size:3.375rem;letter-spacing:-.03em;line-height:1}.big span{display:block;color:var(--sub);font-size:.9375rem;line-height:1.35;margin-top:5px}
 .ring{flex:none;transform:rotate(-90deg);fill:none}.ring circle{stroke:var(--fill)}.ring .on{stroke:var(--ring,var(--green));stroke-linecap:round}.ring.low .on{stroke:var(--low)}
 .done{text-align:center;padding:0 12px 4px}.done p{margin-top:4px}
-/* Back stays at the top while you read; the bar reaches up behind the clock of the phone */
-.nav{--up:calc(var(--top,env(safe-area-inset-top)) + 8px);position:sticky;top:0;z-index:2;margin:calc(-10px - var(--up)) -20px -6px;padding:var(--up) 10px 0;background:var(--navbar);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+/* Back stays pinned at the top while you read. No negative margin, so iOS keeps the sticky reliable: the views with a Back bar drop main's top padding and the bar provides it instead. */
+main.learn,main.full,main.quiz,main.ask,main.hard{padding-top:0}
+.nav{position:sticky;top:0;z-index:10;margin:0 -20px 8px;padding:calc(var(--top,env(safe-area-inset-top)) + 10px) 10px 7px;background:var(--navbar);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
 .nav button{display:flex;align-items:center;min-height:44px;padding-right:12px;color:var(--link)}
 .foot{margin-top:auto;padding-top:10px}.foot.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .code{background:var(--code);border-radius:14px;padding:13px 15px;margin-top:14px;font:.8125rem/1.6 "SF Mono",ui-monospace,Menlo,Consolas,monospace;letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere}.code b{color:var(--link);font-weight:600}.code i{color:var(--sub);font-style:normal}
@@ -3235,6 +3236,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  else if('copy'in d&&navigator.standalone&&navigator.canShare?.({files:[file()]}))navigator.share({files:[file()]}).catch(()=>{}) // on the iPhone home screen a download does not work, the share window does
  else if('copy'in d){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(me)],{type:'application/json'}));a.download='byte-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}
  else if('reset'in d&&confirm('Start over? This deletes all your progress in this app.')){const{mode,track}=me;me={...fresh(),mode,track};save();go({p:'today'})}})
+// swipe right to go back. Handy on the home screen, where there is no browser back gesture. A swipe that starts on something scrollable (code, a table, the quiz) is left alone.
+let sx=null,sy=0,st=0,slock=false
+addEventListener('touchstart',e=>{if(e.touches.length!==1){sx=null;return}const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();slock=sx<24||!!e.target.closest('pre,.wrap,table,input,.opts')},{passive:true})
+addEventListener('touchend',e=>{if(sx===null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,dt=Date.now()-st;sx=null
+ if(!slock&&dx>80&&Math.abs(dy)<55&&dx>Math.abs(dy)*2&&dt<500&&$('[data-back]'))history.length>1&&history.state?history.back():go({p:'today'})},{passive:true})
 async function load(f){try{const x=JSON.parse(await f.text());if(!x||typeof x.ideas!=='object'||!x.ideas)throw 0;const y=clean(x),n=Object.keys(y.ideas).length;if(Object.keys(me.ideas).length&&!confirm(`Replace your progress with this copy of ${n} ideas?`))return;me=y;save();paint();$('#loaded').textContent=n+(n===1?' idea':' ideas')+' loaded'}catch(e){$('#loaded').textContent='This file is not a copy from this app'}}
 document.addEventListener('change',e=>{if(e.target.id==='file'&&e.target.files[0])load(e.target.files[0])})
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>me.mode==='auto'&&paint())
